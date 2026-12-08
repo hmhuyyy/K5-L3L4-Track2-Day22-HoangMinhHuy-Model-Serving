@@ -1,6 +1,6 @@
 {
- "max_mean_kld": null,
- "min_same_top_pct": null,
- "max_vi_drop_pts": null,
- "why": ""
+  "max_mean_kld": 0.1,
+  "min_same_top_pct": 85,
+  "max_vi_drop_pts": 5,
+  "why": "Chấp nhận sai lệch phân phối mức vừa (mean KLD ≤ 0.10, trùng top-1 ≥ 85%) để đổi lấy tốc độ decode trên CPU laptop, nhưng không cho phép điểm 30 task vận hành tiếng Việt tụt quá 5 điểm % so với bản BF16 chuẩn."
 }

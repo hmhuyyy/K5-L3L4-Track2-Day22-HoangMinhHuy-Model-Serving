@@ -35,6 +35,25 @@ def machine() -> dict:
             gpu = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"], capture_output=True, text=True)
             if gpu.returncode == 0 and gpu.stdout.strip():
                 info["gpu"] = gpu.stdout.strip().splitlines()[0]
+        elif platform.system() == "Windows":
+            try:
+                import winreg
+                k = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0")
+                info["chip"] = winreg.QueryValueEx(k, "ProcessorNameString")[0].strip()
+            except Exception:  # noqa: BLE001
+                info["chip"] = platform.processor()
+            try:
+                import ctypes
+                class _Mem(ctypes.Structure):
+                    _fields_ = [("len", ctypes.c_ulong), ("load", ctypes.c_ulong), ("total_phys", ctypes.c_ulonglong),
+                                ("avail_phys", ctypes.c_ulonglong), ("total_page", ctypes.c_ulonglong),
+                                ("avail_page", ctypes.c_ulonglong), ("total_virt", ctypes.c_ulonglong),
+                                ("avail_virt", ctypes.c_ulonglong), ("avail_ext", ctypes.c_ulonglong)]
+                m = _Mem(len=ctypes.sizeof(_Mem))
+                if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):
+                    info["ram_gb"] = round(m.total_phys / 2**30)
+            except Exception:  # noqa: BLE001
+                pass
         else:
             info["chip"] = platform.processor()
     except Exception:  # noqa: BLE001 - metadata is best effort
@@ -51,7 +70,8 @@ def save(name: str, data: dict) -> Path:
     p = RESULTS / name
     text = json.dumps(data, ensure_ascii=False, indent=1)
     # results/ gets committed: write the lab folder as "." and the home folder as "~", so no username leaks.
-    text = text.replace(json.dumps(str(ROOT))[1:-1] + "/", "").replace(json.dumps(str(Path.home()))[1:-1], "~")
+    root_esc = json.dumps(str(ROOT))[1:-1]
+    text = text.replace(root_esc + "/", "").replace(root_esc + "\\\\", "").replace(json.dumps(str(Path.home()))[1:-1], "~")
     p.write_text(text, encoding="utf-8")
     print(f"→ {p.relative_to(ROOT)}")
     return p

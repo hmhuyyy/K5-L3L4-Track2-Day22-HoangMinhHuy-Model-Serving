@@ -87,7 +87,7 @@ def make_base(base_model: str, ctx: int, chunks: int, out: Path) -> str:
 def vi_score(model: str, port: int) -> dict:
     tasks = load_jsonl("vi_tasks.jsonl")
     rows = []
-    with llama_server(model, port, 4096, 1, log=ROOT / "results" / "logs" / f"vi-{Path(model).stem}.log") as (url, _):
+    with llama_server(model, port, 4096, 1, ["--cache-ram", "0"], log=ROOT / "results" / "logs" / f"vi-{Path(model).stem}.log") as (url, _):
         for t in tasks:
             r = complete_sync(url, {"prompt": gate_prompt(t), "n_predict": 32, "temperature": 0, "seed": 0})
             rows.append({"id": t["id"], "kind": t["kind"], "ok": bool(r.ok and gate_correct(t, r.text)), "answer": t["answer"],
